@@ -30,12 +30,15 @@ namespace Class08.Data.Migrations
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("int");
 
-                    b.Property<DateTime>("Birthday")
+                    b.Property<DateTime?>("Birthday")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DataCriacao")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Email")
                         .HasMaxLength(256)
@@ -44,11 +47,22 @@ namespace Class08.Data.Migrations
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("bit");
 
+                    b.Property<int?>("IdCidade")
+                        .HasColumnType("int");
+
+                    b.Property<string>("IdCriador")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("bit");
 
                     b.Property<DateTimeOffset?>("LockoutEnd")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("NormalizedEmail")
                         .HasMaxLength(256)
@@ -79,6 +93,10 @@ namespace Class08.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("IdCidade");
+
+                    b.HasIndex("IdCriador");
+
                     b.HasIndex("NormalizedEmail")
                         .HasDatabaseName("EmailIndex");
 
@@ -88,6 +106,149 @@ namespace Class08.Data.Migrations
                         .HasFilter("[NormalizedUserName] IS NOT NULL");
 
                     b.ToTable("AspNetUsers", (string)null);
+                });
+
+            modelBuilder.Entity("Class08.Models.Alugar", b =>
+                {
+                    b.Property<int>("IdAlugar")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdAlugar"));
+
+                    b.Property<int>("Bateria")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("DataHoraEntrega")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DataHoraLevantamento")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FotoEntrega")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("IdEstDeposito")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IdEstLevantamento")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IdTrotinete")
+                        .HasColumnType("int");
+
+                    b.Property<string>("IdUtilizador")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("IdAlugar");
+
+                    b.HasIndex("IdEstDeposito");
+
+                    b.HasIndex("IdEstLevantamento");
+
+                    b.HasIndex("IdTrotinete");
+
+                    b.HasIndex("IdUtilizador");
+
+                    b.ToTable("Alugueres");
+                });
+
+            modelBuilder.Entity("Class08.Models.Cidade", b =>
+                {
+                    b.Property<int>("IdCidade")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdCidade"));
+
+                    b.Property<bool>("Estado")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("IdAdmin")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("IdPais")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("IdCidade");
+
+                    b.HasIndex("IdAdmin");
+
+                    b.HasIndex("IdPais");
+
+                    b.ToTable("Cidades");
+                });
+
+            modelBuilder.Entity("Class08.Models.Estacionamento", b =>
+                {
+                    b.Property<int>("IdEstacionamento")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdEstacionamento"));
+
+                    b.Property<int>("Capacidade")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Estado")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("IdAdmin")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("IdCidade")
+                        .HasColumnType("int");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("float");
+
+                    b.Property<int>("NAtual")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("IdEstacionamento");
+
+                    b.HasIndex("IdAdmin");
+
+                    b.HasIndex("IdCidade");
+
+                    b.ToTable("Estacionamentos");
+                });
+
+            modelBuilder.Entity("Class08.Models.Pais", b =>
+                {
+                    b.Property<int>("IdPais")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdPais"));
+
+                    b.Property<string>("IdAdmin")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("IdPais");
+
+                    b.HasIndex("IdAdmin");
+
+                    b.ToTable("Paises");
                 });
 
             modelBuilder.Entity("Class08.Models.Perfil", b =>
@@ -107,6 +268,35 @@ namespace Class08.Data.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Perfils");
+                });
+
+            modelBuilder.Entity("Class08.Models.Trotinete", b =>
+                {
+                    b.Property<int>("IdTrotinete")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdTrotinete"));
+
+                    b.Property<int>("Bateria")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Estado")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("IdAdmin")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int?>("IdEstacionamento")
+                        .HasColumnType("int");
+
+                    b.HasKey("IdTrotinete");
+
+                    b.HasIndex("IdAdmin");
+
+                    b.HasIndex("IdEstacionamento");
+
+                    b.ToTable("Trotinetes");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -246,6 +436,114 @@ namespace Class08.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Class08.Data.ApplicationUser", b =>
+                {
+                    b.HasOne("Class08.Models.Cidade", "Cidade")
+                        .WithMany("Utilizadores")
+                        .HasForeignKey("IdCidade")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Class08.Data.ApplicationUser", "Criador")
+                        .WithMany()
+                        .HasForeignKey("IdCriador");
+
+                    b.Navigation("Cidade");
+
+                    b.Navigation("Criador");
+                });
+
+            modelBuilder.Entity("Class08.Models.Alugar", b =>
+                {
+                    b.HasOne("Class08.Models.Estacionamento", "EstDeposito")
+                        .WithMany()
+                        .HasForeignKey("IdEstDeposito")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Class08.Models.Estacionamento", "EstLevantamento")
+                        .WithMany()
+                        .HasForeignKey("IdEstLevantamento")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Class08.Models.Trotinete", "Trotinete")
+                        .WithMany("Alugueres")
+                        .HasForeignKey("IdTrotinete")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Class08.Data.ApplicationUser", "Utilizador")
+                        .WithMany("Alugueres")
+                        .HasForeignKey("IdUtilizador")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("EstDeposito");
+
+                    b.Navigation("EstLevantamento");
+
+                    b.Navigation("Trotinete");
+
+                    b.Navigation("Utilizador");
+                });
+
+            modelBuilder.Entity("Class08.Models.Cidade", b =>
+                {
+                    b.HasOne("Class08.Data.ApplicationUser", "Admin")
+                        .WithMany()
+                        .HasForeignKey("IdAdmin");
+
+                    b.HasOne("Class08.Models.Pais", "Pais")
+                        .WithMany("Cidades")
+                        .HasForeignKey("IdPais")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Admin");
+
+                    b.Navigation("Pais");
+                });
+
+            modelBuilder.Entity("Class08.Models.Estacionamento", b =>
+                {
+                    b.HasOne("Class08.Data.ApplicationUser", "Admin")
+                        .WithMany()
+                        .HasForeignKey("IdAdmin");
+
+                    b.HasOne("Class08.Models.Cidade", "Cidade")
+                        .WithMany("Estacionamentos")
+                        .HasForeignKey("IdCidade")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Admin");
+
+                    b.Navigation("Cidade");
+                });
+
+            modelBuilder.Entity("Class08.Models.Pais", b =>
+                {
+                    b.HasOne("Class08.Data.ApplicationUser", "Admin")
+                        .WithMany()
+                        .HasForeignKey("IdAdmin");
+
+                    b.Navigation("Admin");
+                });
+
+            modelBuilder.Entity("Class08.Models.Trotinete", b =>
+                {
+                    b.HasOne("Class08.Data.ApplicationUser", "Admin")
+                        .WithMany()
+                        .HasForeignKey("IdAdmin");
+
+                    b.HasOne("Class08.Models.Estacionamento", "Estacionamento")
+                        .WithMany("Trotinetes")
+                        .HasForeignKey("IdEstacionamento");
+
+                    b.Navigation("Admin");
+
+                    b.Navigation("Estacionamento");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -295,6 +593,33 @@ namespace Class08.Data.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Class08.Data.ApplicationUser", b =>
+                {
+                    b.Navigation("Alugueres");
+                });
+
+            modelBuilder.Entity("Class08.Models.Cidade", b =>
+                {
+                    b.Navigation("Estacionamentos");
+
+                    b.Navigation("Utilizadores");
+                });
+
+            modelBuilder.Entity("Class08.Models.Estacionamento", b =>
+                {
+                    b.Navigation("Trotinetes");
+                });
+
+            modelBuilder.Entity("Class08.Models.Pais", b =>
+                {
+                    b.Navigation("Cidades");
+                });
+
+            modelBuilder.Entity("Class08.Models.Trotinete", b =>
+                {
+                    b.Navigation("Alugueres");
                 });
 #pragma warning restore 612, 618
         }

@@ -30,15 +30,14 @@ builder.Services.Configure<IdentityOptions>(options =>
     options.Lockout.AllowedForNewUsers = true;
 
     options.User.AllowedUserNameCharacters =
-    "abcdefghijklmnopqrstuvxyzABCDEFGHIJKLMNOPKRSTUVXYZ0123456789#_-@";
+    "abcdefghijklmnopqrstuvxyzABCDEFGHIJKLMNOPKRSTUVXYZ0123456789#_-@.";
     options.User.RequireUniqueEmail = true;
 });
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    var rolemanager=scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-    SeedRoles.Seed(rolemanager);
+    await SeedRoles.Seed(scope.ServiceProvider);
 }
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
