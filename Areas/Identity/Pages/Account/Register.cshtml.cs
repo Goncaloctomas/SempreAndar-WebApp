@@ -1,6 +1,3 @@
-// Licensed to the .NET Foundation under one or more agreements.
-// The .NET Foundation licenses this file to you under the MIT license.
-
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -10,12 +7,13 @@ using System.Text.Encodings.Web;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Class08.Data;
 using Class08.Models;
@@ -31,16 +29,14 @@ public class RegisterModel : PageModel
     private readonly ILogger<RegisterModel> _logger;
     private readonly IEmailSender _emailSender;
     private readonly ApplicationDbContext _dbContext;
-    private readonly RoleManager<IdentityRole> _rolemanager;
-    
+
     public RegisterModel(
         UserManager<ApplicationUser> userManager,
         IUserStore<ApplicationUser> userStore,
         SignInManager<ApplicationUser> signInManager,
         ILogger<RegisterModel> logger,
         IEmailSender emailSender,
-        ApplicationDbContext dbContext,
-        RoleManager<IdentityRole> roleManager)
+        ApplicationDbContext dbContext)
     {
         _userManager = userManager;
         _userStore = userStore;
@@ -49,77 +45,66 @@ public class RegisterModel : PageModel
         _logger = logger;
         _emailSender = emailSender;
         _dbContext = dbContext;
-        _rolemanager = roleManager;
     }
 
-    /// <summary>
-    ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-    ///     directly from your code. This API may change or be removed in future releases.
-    /// </summary>
     [BindProperty]
     public InputModel Input { get; set; } = default!;
 
-    /// <summary>
-    ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-    ///     directly from your code. This API may change or be removed in future releases.
-    /// </summary>
     public string? ReturnUrl { get; set; }
 
-    /// <summary>
-    ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-    ///     directly from your code. This API may change or be removed in future releases.
-    /// </summary>
     public IList<AuthenticationScheme>? ExternalLogins { get; set; }
 
-    /// <summary>
-    ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-    ///     directly from your code. This API may change or be removed in future releases.
-    /// </summary>
+    public SelectList CidadesDisponiveis { get; set; } = default!;
+
     public class InputModel
     {
-        /// <summary>
-        ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-        ///     directly from your code. This API may change or be removed in future releases.
-        /// </summary>
-        /// 
-        [Required]
-        [Display(Name = "User Name")]
-        public string? UserName { get; set; }
+        [Required(ErrorMessage = "O nome completo é obrigatório.")]
+        [StringLength(100)]
+        [Display(Name = "Nome Completo")]
+        public string Nome { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "O nome de utilizador é obrigatório.")]
+        [Display(Name = "Username")]
+        public string UserName { get; set; } = string.Empty;
 
         [DataType(DataType.Date)]
-        public DateTime Birthday { get; set; }
+        [Display(Name = "Data de Nascimento")]
+        public DateTime? Birthday { get; set; }
 
-        [Required]
-        [EmailAddress]
+        [Required(ErrorMessage = "O email é obrigatório.")]
+        [EmailAddress(ErrorMessage = "Introduza um email válido.")]
         [Display(Name = "Email")]
         public string Email { get; set; } = default!;
 
-        [Required]
-        public string? Role { get; set; }
-        /// <summary>
-        ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-        ///     directly from your code. This API may change or be removed in future releases.
-        /// </summary>
-        [Required]
-        [StringLength(100, ErrorMessage = "The {0} must be at least {2} and at max {1} characters long.", MinimumLength = 6)]
+        [Required(ErrorMessage = "Selecione a sua cidade.")]
+        [Display(Name = "Cidade")]
+        public int IdCidade { get; set; }
+
+        [Required(ErrorMessage = "A password é obrigatória.")]
+        [StringLength(100, ErrorMessage = "A {0} deve ter entre {2} e {1} caracteres.", MinimumLength = 6)]
         [DataType(DataType.Password)]
         [Display(Name = "Password")]
         public string Password { get; set; } = default!;
 
-        /// <summary>
-        ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-        ///     directly from your code. This API may change or be removed in future releases.
-        /// </summary>
         [DataType(DataType.Password)]
-        [Display(Name = "Confirm password")]
-        [Compare("Password", ErrorMessage = "The password and confirmation password do not match.")]
+        [Display(Name = "Confirmar Password")]
+        [Compare("Password", ErrorMessage = "As passwords não coincidem.")]
         public string? ConfirmPassword { get; set; }
     }
 
+    private async Task CarregarCidadesAsync()
+    {
+        var cidades = await _dbContext.Cidades
+            .Where(c => c.Estado)
+            .OrderBy(c => c.Nome)
+            .ToListAsync();
+
+        CidadesDisponiveis = new SelectList(cidades, "IdCidade", "Nome");
+    }
 
     public async Task OnGetAsync(string? returnUrl = null)
     {
-        ViewData["roles"]= _rolemanager.Roles.ToList(); 
+        await CarregarCidadesAsync();
         ReturnUrl = returnUrl;
         ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
     }
@@ -128,22 +113,29 @@ public class RegisterModel : PageModel
     {
         returnUrl ??= Url.Content("~/");
         ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
+
         if (ModelState.IsValid)
         {
             var user = CreateUser();
+            user.Nome = Input.Nome;
             user.Birthday = Input.Birthday;
-            
+            user.IdCidade = Input.IdCidade;
+
             await _userStore.SetUserNameAsync(user, Input.UserName, CancellationToken.None);
             await _emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
             var result = await _userManager.CreateAsync(user, Input.Password);
 
             if (result.Succeeded)
             {
-                Perfil newPerfil = new Perfil{UserName=Input.UserName, Birthday=Input.Birthday};
-                _dbContext.Perfils.Add(newPerfil);
-                _dbContext.SaveChanges();
-                _logger.LogInformation("User created a new account with password.");
-                await _userManager.AddToRoleAsync(user, Input.Role);
+                if (Input.Birthday.HasValue)
+                {
+                    Perfil newPerfil = new Perfil { UserName = Input.UserName, Birthday = Input.Birthday.Value };
+                    _dbContext.Perfils.Add(newPerfil);
+                    await _dbContext.SaveChangesAsync();
+                }
+
+                _logger.LogInformation("Novo cliente registado com sucesso.");
+                await _userManager.AddToRoleAsync(user, "Client");
 
                 var userId = await _userManager.GetUserIdAsync(user);
                 var code = await _userManager.GenerateEmailConfirmationTokenAsync(user);
@@ -154,8 +146,8 @@ public class RegisterModel : PageModel
                     values: new { area = "Identity", userId = userId, code = code, returnUrl = returnUrl },
                     protocol: Request.Scheme)!;
 
-                await _emailSender.SendEmailAsync(Input.Email, "Confirm your email",
-                    $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
+                await _emailSender.SendEmailAsync(Input.Email, "Confirme a sua conta - Sempre Andar",
+                    $"Por favor confirme a sua conta clicando <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>aqui</a>.");
 
                 if (_userManager.Options.SignIn.RequireConfirmedAccount)
                 {
@@ -172,9 +164,8 @@ public class RegisterModel : PageModel
                 ModelState.AddModelError(string.Empty, error.Description);
             }
         }
-        ViewData["roles"] = _rolemanager.Roles.ToList();
 
-        // If we got this far, something failed, redisplay form
+        await CarregarCidadesAsync();
         return Page();
     }
 
@@ -186,9 +177,7 @@ public class RegisterModel : PageModel
         }
         catch
         {
-            throw new InvalidOperationException($"Can't create an instance of '{nameof(ApplicationUser)}'. " +
-                $"Ensure that '{nameof(ApplicationUser)}' is not an abstract class and has a parameterless constructor, or alternatively " +
-                $"override the register page in /Areas/Identity/Pages/Account/Register.cshtml");
+            throw new InvalidOperationException($"Can't create an instance of '{nameof(ApplicationUser)}'.");
         }
     }
 

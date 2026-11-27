@@ -1,3 +1,9 @@
+html, body {
+    overflow-y: auto !important;
+    height: auto !important;
+    min-height: 100vh;
+}
+
 html {
   font-size: 14px;
 }
@@ -18,7 +24,7 @@ html {
 }
 
 body {
-  margin-bottom: 60px;
+  margin-bottom: 100px;
 }
 
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
