@@ -1,0 +1,43 @@
+﻿@model Class08.Models.Trotinete
+@{
+    ViewData["Title"] = "Nova Trotinete";
+}
+
+<h1>Registar Nova Trotinete</h1>
+<hr />
+
+<div class="row">
+    <div class="col-md-5">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="form-check form-switch mb-3">
+                <input asp-for="Estado" class="form-check-input" type="checkbox" checked />
+                <label asp-for="Estado" class="form-check-label fw-bold">Disponível para aluguer</label>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Bateria" class="form-label fw-bold">Nível de Bateria (%)</label>
+                <input asp-for="Bateria" type="number" min="0" max="100" value="100" class="form-control" required />
+                <span asp-validation-for="Bateria" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="IdEstacionamento" class="form-label fw-bold">Estacionamento Inicial</label>
+                <select asp-for="IdEstacionamento" asp-items="ViewBag.Estacionamentos" class="form-select" required>
+                    <option value="">-- Selecione o estacionamento --</option>
+                </select>
+                <span asp-validation-for="IdEstacionamento" class="text-danger"></span>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Registar Trotinete</button>
+                <a asp-action="Index" class="btn btn-secondary">Voltar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,79 @@
+﻿@model IEnumerable<Class08.Models.Trotinete>
+@{
+    ViewData["Title"] = "Gestão de Trotinetes";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Frota de Trotinetes</h1>
+    <a asp-action="Create" class="btn btn-primary">+ Nova Trotinete</a>
+</div>
+
+@if (TempData["Sucesso"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Sucesso"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["Erro"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["Erro"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<table class="table table-striped table-hover align-middle">
+    <thead class="table-dark">
+        <tr>
+            <th>ID</th>
+            <th>Estado</th>
+            <th>Bateria</th>
+            <th>Estacionamento Atual</th>
+            <th>Registada por</th>
+            <th class="text-end">Ações</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            var corBateria = item.Bateria >= 50 ? "bg-success" : (item.Bateria >= 20 ? "bg-warning text-dark" : "bg-danger");
+
+            <tr>
+                <td class="fw-bold"><code>#@item.IdTrotinete</code></td>
+                <td>
+                    @if (item.Estado)
+                    {
+                        <span class="badge bg-success">Disponível</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">Indisponível / Alugada</span>
+                    }
+                </td>
+                <td>
+                    <span class="badge @corBateria">@item.Bateria%</span>
+                </td>
+                <td>
+                    @if (item.Estacionamento != null)
+                    {
+                        <span>@item.Estacionamento.Nome <small class="text-muted">(@item.Estacionamento.Cidade?.Nome)</small></span>
+                    }
+                    else
+                    {
+                        <span class="text-muted fst-italic">Em circulação</span>
+                    }
+                </td>
+                <td>@(item.Admin?.Nome ?? item.Admin?.Email ?? "Sistema")</td>
+                <td class="text-end">
+                    <a asp-action="Edit" asp-route-id="@item.IdTrotinete" class="btn btn-sm btn-outline-primary">Editar</a>
+                    <form asp-action="Delete" asp-route-id="@item.IdTrotinete" method="post" class="d-inline"
+                          onsubmit="return confirm('Tem a certeza que deseja eliminar esta trotinete?');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

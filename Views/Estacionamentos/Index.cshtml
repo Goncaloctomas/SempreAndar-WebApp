@@ -1,0 +1,62 @@
+﻿@model IEnumerable<Class08.Models.Estacionamento>
+@{
+    ViewData["Title"] = "Gestão de Estacionamentos";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Estacionamentos</h1>
+    <a asp-action="Create" class="btn btn-primary">+ Novo Estacionamento</a>
+</div>
+
+@if (TempData["Sucesso"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Sucesso"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["Erro"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["Erro"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<table class="table table-striped table-hover align-middle">
+    <thead class="table-dark">
+        <tr>
+            <th>Nome</th>
+            <th>Cidade / País</th>
+            <th>Coordenadas (Lat, Lng)</th>
+            <th>Ocupação / Capacidade</th>
+            <th>Criado por</th>
+            <th class="text-end">Ações</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            var ocupadas = item.Trotinetes?.Count ?? 0;
+            <tr>
+                <td class="fw-bold">@item.Nome</td>
+                <td>@item.Cidade?.Nome (@item.Cidade?.Pais?.Nome)</td>
+                <td><code>@item.Latitude.ToString("F5"), @item.Longitude.ToString("F5")</code></td>
+                <td>
+                    <span class="badge @(ocupadas >= item.Capacidade ? "bg-danger" : "bg-info text-dark")">
+                        @ocupadas / @item.Capacidade lugares
+                    </span>
+                </td>
+                <td>@(item.Admin?.Nome ?? item.Admin?.Email ?? "Sistema")</td>
+                <td class="text-end">
+                    <a asp-action="Edit" asp-route-id="@item.IdEstacionamento" class="btn btn-sm btn-outline-primary">Editar</a>
+                    <form asp-action="Delete" asp-route-id="@item.IdEstacionamento" method="post" class="d-inline"
+                          onsubmit="return confirm('Tem a certeza que deseja remover este estacionamento?');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
