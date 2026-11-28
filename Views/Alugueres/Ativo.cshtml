@@ -1,0 +1,76 @@
+﻿@model Class08.Models.Alugar
+@{
+    ViewData["Title"] = "Viagem em Curso";
+    var minutosDecorridos = Math.Max(1, (int)Math.Ceiling((DateTime.Now - Model.DataHoraLevantamento).TotalMinutes));
+    var custoAtual = (1.00m + (minutosDecorridos * 0.15m)).ToString("F2");
+}
+
+<h1>Viagem em Curso</h1>
+<hr />
+
+@if (TempData["Sucesso"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Sucesso"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["Erro"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["Erro"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card border-primary shadow-sm">
+            <div class="card-header bg-primary text-white fw-bold">
+                Dados da Viagem Ativa
+            </div>
+            <div class="card-body">
+                <p><strong>Trotinete:</strong> <code>#@Model.IdTrotinete</code></p>
+                <p><strong>Levantada em:</strong> @Model.EstLevantamento?.Nome (@Model.EstLevantamento?.Cidade?.Nome)</p>
+                <p><strong>Hora de início:</strong> @Model.DataHoraLevantamento.ToString("dd/MM/yyyy HH:mm")</p>
+                <p><strong>Duração atual:</strong> @minutosDecorridos minuto(s)</p>
+                <p class="mb-0"><strong>Custo acumulado estimado:</strong> <span class="badge bg-info text-dark fs-6">@custoAtual €</span></p>
+            </div>
+        </div>
+    </div>
+
+   <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header fw-bold">
+                    Terminar e Estacionar Trotinete
+                </div>
+                <div class="card-body">
+                    <form asp-action="Terminar" method="post" enctype="multipart/form-data">
+                        <input type="hidden" name="idAlugar" value="@Model.IdAlugar" />
+
+                        <div class="mb-3">
+                            <label for="idEstDeposito" class="form-label fw-bold">Estacionamento de Devolução</label>
+                            <select name="idEstDeposito" id="idEstDeposito" asp-items="ViewBag.EstacionamentosDestino" class="form-select" required>
+                                <option value="">-- Selecione onde estacionou --</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="bateriaFinal" class="form-label fw-bold">Bateria Restante (%)</label>
+                            <input type="number" name="bateriaFinal" id="bateriaFinal" min="0" max="@Model.Bateria"
+                                   value="@Math.Max(0, Model.Bateria - 5)" class="form-control" required />
+                            <small class="text-muted">Bateria inicial: @Model.Bateria%</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="fotoEntrega" class="form-label fw-bold">Fotografia de Entrega <span class="text-danger">*</span></label>
+                            <input type="file" name="fotoEntrega" id="fotoEntrega" accept="image/*" capture="environment" class="form-control" required />
+                            <small class="text-muted">Tira ou carrega uma foto visível da trotinete estacionada (JPG, PNG ou WEBP).</small>
+                        </div>
+
+                        <button type="submit" class="btn btn-success w-100">Confirmar Devolução e Terminar Viagem</button>
+                    </form>
+                </div>
+            </div>
+        </div>
