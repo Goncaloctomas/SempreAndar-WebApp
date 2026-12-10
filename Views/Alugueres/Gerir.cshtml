@@ -1,0 +1,153 @@
+﻿@model IEnumerable<Class08.Models.Alugar>
+@{
+    ViewData["Title"] = "Monitorização de Alugueres";
+    var filtroAtual = ViewBag.FiltroEstado as string ?? "todos";
+
+    var totalViagens = Model.Count();
+    var ativas = Model.Count(a => a.DataHoraEntrega == null);
+    decimal receitaTotal = 0m;
+    foreach (var v in Model)
+    {
+        var fim = v.DataHoraEntrega ?? DateTime.Now;
+        var mins = Math.Max(1, (int)Math.Ceiling((fim - v.DataHoraLevantamento).TotalMinutes));
+        receitaTotal += 1.00m + (mins * 0.15m);
+    }
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="mb-0">Monitorização de Alugueres</h1>
+        <p class="text-muted mb-0">Auditoria de viagens, provas fotográficas de entrega e viagens em curso.</p>
+    </div>
+
+    <div class="btn-group" role="group">
+        <a asp-action="Gerir" asp-route-filtroEstado="todos"
+           class="btn @(filtroAtual == "todos" ? "btn-dark" : "btn-outline-dark")">Todos</a>
+        <a asp-action="Gerir" asp-route-filtroEstado="ativos"
+           class="btn @(filtroAtual == "ativos" ? "btn-primary" : "btn-outline-primary")">Em Curso</a>
+        <a asp-action="Gerir" asp-route-filtroEstado="concluidos"
+           class="btn @(filtroAtual == "concluidos" ? "btn-success" : "btn-outline-success")">Concluídos</a>
+    </div>
+</div>
+
+@if (TempData["Sucesso"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Sucesso"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card shadow-sm border-0 bg-light">
+            <div class="card-body">
+                <small class="text-muted text-uppercase fw-bold">Viagens Listadas</small>
+                <h3 class="mb-0 mt-1">@totalViagens</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm border-0 bg-light">
+            <div class="card-body">
+                <small class="text-muted text-uppercase fw-bold">Em Curso Agora</small>
+                <h3 class="mb-0 mt-1 text-primary">@ativas</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm border-0 bg-light">
+            <div class="card-body">
+                <small class="text-muted text-uppercase fw-bold">Receita Estimada</small>
+                <h3 class="mb-0 mt-1 text-success">@receitaTotal.ToString("F2") €</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Nenhum aluguer encontrado para o filtro selecionado.</div>
+}
+else
+{
+    <table class="table table-striped table-hover align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>#</th>
+                <th>Cliente</th>
+                <th>Trotinete</th>
+                <th>Levantamento</th>
+                <th>Devolução</th>
+                <th>Duração / Valor</th>
+                <th>Foto Entrega</th>
+                <th class="text-end">Estado / Ação</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                var fim = item.DataHoraEntrega ?? DateTime.Now;
+                var mins = Math.Max(1, (int)Math.Ceiling((fim - item.DataHoraLevantamento).TotalMinutes));
+                var valor = (1.00m + (mins * 0.15m)).ToString("F2");
+
+                <tr>
+                    <td class="fw-bold">@item.IdAlugar</td>
+                    <td>
+                        <strong>@(item.Utilizador?.Nome ?? "Cliente")</strong><br />
+                        <small class="text-muted">@item.Utilizador?.Email</small>
+                    </td>
+                    <td><code>#@item.IdTrotinete</code></td>
+                    <td>
+                        <strong>@item.EstLevantamento?.Nome</strong>
+                        <small class="text-muted">(@item.EstLevantamento?.Cidade?.Nome)</small><br />
+                        <small class="text-muted">@item.DataHoraLevantamento.ToString("dd/MM/yyyy HH:mm")</small>
+                    </td>
+                    <td>
+                        @if (item.DataHoraEntrega.HasValue)
+                        {
+                            <strong>@item.EstDeposito?.Nome</strong><br />
+                            <small class="text-muted">@item.DataHoraEntrega.Value.ToString("dd/MM/yyyy HH:mm")</small>
+                        }
+                        else
+                        {
+                            <span class="text-primary fst-italic">A circular...</span>
+                        }
+                    </td>
+                    <td>
+                        @mins min<br />
+                        <strong class="text-success">@valor €</strong>
+                    </td>
+                    <td>
+                        @if (!string.IsNullOrEmpty(item.FotoEntrega))
+                        {
+                            <a href="@item.FotoEntrega" target="_blank" title="Abrir fotografia em tamanho real">
+                                <img src="@item.FotoEntrega" alt="Entrega #@item.IdAlugar"
+                                     style="width: 60px; height: 42px; object-fit: cover; border-radius: 4px; border: 1px solid #ccc;" />
+                            </a>
+                        }
+                        else
+                        {
+                            <span class="text-muted small">Pendente</span>
+                        }
+                    </td>
+                    <td class="text-end">
+                        @if (item.DataHoraEntrega.HasValue)
+                        {
+                            <span class="badge bg-success">Concluído</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-primary mb-1 d-inline-block">Em Curso</span>
+                            <form asp-action="ForcarEncerramento" method="post" class="d-inline"
+                                  onsubmit="return confirm('Forçar o encerramento desta viagem e recolher a trotinete?');">
+                                <input type="hidden" name="idAlugar" value="@item.IdAlugar" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Forçar Fim</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

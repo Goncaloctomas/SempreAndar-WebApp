@@ -24,21 +24,24 @@
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Mapa</a>
                         </li>
 
-                        @if (User.IsInRole("Admin"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark fw-semibold" asp-controller="Cidades" asp-action="Index">Cidades</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark fw-semibold" asp-controller="Estacionamentos" asp-action="Index">Estacionamentos</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark fw-semibold" asp-controller="Admins" asp-action="Index">Administradores</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark fw-semibold" asp-controller="Trotinetes" asp-action="Index">Trotinetes</a>
-                            </li>
-                        }
+                       @if (User.IsInRole("Admin"))
+{
+    <li class="nav-item">
+        <a class="nav-link text-dark fw-semibold" asp-controller="Cidades" asp-action="Index">Cidades</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link text-dark fw-semibold" asp-controller="Estacionamentos" asp-action="Index">Estacionamentos</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link text-dark fw-semibold" asp-controller="Admins" asp-action="Index">Administradores</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link text-dark fw-semibold" asp-controller="Trotinetes" asp-action="Index">Trotinetes</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link text-dark fw-semibold" asp-controller="Alugueres" asp-action="Gerir">Alugueres</a>
+    </li>
+}
 
                         @if (User.IsInRole("Client"))
                         {
