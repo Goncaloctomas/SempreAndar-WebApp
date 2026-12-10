@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Class08.Controllers;
 
-[Authorize(Roles = "Client")]
+[Authorize]
 public class AlugueresController : Controller
 {
     private readonly ApplicationDbContext _context;
@@ -20,12 +20,14 @@ public class AlugueresController : Controller
         _userManager = userManager;
     }
 
+    // ==================== ÁREA DO CLIENTE ====================
+
     // GET: Alugueres/Iniciar?idEstacionamento=2
+    [Authorize(Roles = "Client")]
     public async Task<IActionResult> Iniciar(int idEstacionamento)
     {
         var userId = _userManager.GetUserId(User);
 
-        // Impedir novo aluguer se já existir um ativo
         var jaTemAtivo = await _context.Alugueres
             .AnyAsync(a => a.IdUtilizador == userId && a.DataHoraEntrega == null);
 
@@ -60,6 +62,7 @@ public class AlugueresController : Controller
     // POST: Alugueres/ConfirmarInicio
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Client")]
     public async Task<IActionResult> ConfirmarInicio(int idEstacionamento, int idTrotinete)
     {
         var userId = _userManager.GetUserId(User)!;
@@ -81,7 +84,6 @@ public class AlugueresController : Controller
             return RedirectToAction("Index", "Home");
         }
 
-        // Criar registo de aluguer
         var aluguer = new Alugar
         {
             DataHoraLevantamento = DateTime.Now,
@@ -91,7 +93,6 @@ public class AlugueresController : Controller
             IdEstLevantamento = idEstacionamento
         };
 
-        // Atualizar estado da trotinete (passa a ocupada e sai do estacionamento)
         trotinete.Estado = false;
         trotinete.IdEstacionamento = null;
 
@@ -103,6 +104,7 @@ public class AlugueresController : Controller
     }
 
     // GET: Alugueres/Ativo
+    [Authorize(Roles = "Client")]
     public async Task<IActionResult> Ativo()
     {
         var userId = _userManager.GetUserId(User);
@@ -119,7 +121,6 @@ public class AlugueresController : Controller
             return RedirectToAction("Index", "Home");
         }
 
-        // Carregar estacionamentos com vagas livres para devolução
         var estacionamentos = await _context.Estacionamentos
             .Include(e => e.Cidade)
             .Include(e => e.Trotinetes)
@@ -142,9 +143,9 @@ public class AlugueresController : Controller
     }
 
     // POST: Alugueres/Terminar
-    // POST: Alugueres/Terminar
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Client")]
     public async Task<IActionResult> Terminar(int idAlugar, int idEstDeposito, int bateriaFinal, IFormFile? fotoEntrega)
     {
         var userId = _userManager.GetUserId(User);
@@ -155,7 +156,6 @@ public class AlugueresController : Controller
 
         if (aluguer == null) return NotFound();
 
-        // Validar fotografia obrigatória
         if (fotoEntrega == null || fotoEntrega.Length == 0)
         {
             TempData["Erro"] = "É obrigatório anexar uma fotografia da trotinete estacionada para terminar o aluguer.";
@@ -186,7 +186,6 @@ public class AlugueresController : Controller
             return RedirectToAction(nameof(Ativo));
         }
 
-        // Guardar a imagem em wwwroot/uploads/entregas
         var pastaUploads = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "entregas");
         Directory.CreateDirectory(pastaUploads);
 
@@ -198,13 +197,11 @@ public class AlugueresController : Controller
             await fotoEntrega.CopyToAsync(stream);
         }
 
-        // Fechar o aluguer
         aluguer.DataHoraEntrega = DateTime.Now;
         aluguer.IdEstDeposito = idEstDeposito;
         aluguer.Bateria = Math.Clamp(bateriaFinal, 0, 100);
         aluguer.FotoEntrega = $"/uploads/entregas/{nomeFicheiro}";
 
-        // Devolver a trotinete ao estacionamento e libertá-la (se tiver bateria > 10%)
         if (aluguer.Trotinete != null)
         {
             aluguer.Trotinete.Bateria = aluguer.Bateria;
@@ -222,6 +219,7 @@ public class AlugueresController : Controller
     }
 
     // GET: Alugueres/Historico
+    [Authorize(Roles = "Client")]
     public async Task<IActionResult> Historico()
     {
         var userId = _userManager.GetUserId(User);
@@ -235,5 +233,71 @@ public class AlugueresController : Controller
             .ToListAsync();
 
         return View(viagens);
+    }
+
+    // ==================== ÁREA DO ADMINISTRADOR (BACKOFFICE) ====================
+
+    // GET: Alugueres/Gerir?filtroEstado=ativos
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Gerir(string? filtroEstado)
+    {
+        var query = _context.Alugueres
+            .Include(a => a.Utilizador)
+            .Include(a => a.Trotinete)
+            .Include(a => a.EstLevantamento)
+                .ThenInclude(e => e!.Cidade)
+            .Include(a => a.EstDeposito)
+            .AsQueryable();
+
+        if (filtroEstado == "ativos")
+        {
+            query = query.Where(a => a.DataHoraEntrega == null);
+        }
+        else if (filtroEstado == "concluidos")
+        {
+            query = query.Where(a => a.DataHoraEntrega != null);
+        }
+
+        var alugueres = await query
+            .OrderByDescending(a => a.DataHoraLevantamento)
+            .ToListAsync();
+
+        ViewBag.FiltroEstado = filtroEstado ?? "todos";
+        return View(alugueres);
+    }
+
+    // POST: Alugueres/ForcarEncerramento
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> ForcarEncerramento(int idAlugar)
+    {
+        var aluguer = await _context.Alugueres
+            .Include(a => a.Trotinete)
+            .FirstOrDefaultAsync(a => a.IdAlugar == idAlugar && a.DataHoraEntrega == null);
+
+        if (aluguer == null) return NotFound();
+
+        // Devolver ao estacionamento de origem se tiver vaga, ou ao primeiro estacionamento disponível
+        var estDestino = await _context.Estacionamentos
+            .Include(e => e.Trotinetes)
+            .FirstOrDefaultAsync(e => e.IdEstacionamento == aluguer.IdEstLevantamento && (e.Trotinetes!.Count < e.Capacidade))
+            ?? await _context.Estacionamentos
+                .Include(e => e.Trotinetes)
+                .FirstOrDefaultAsync(e => e.Trotinetes!.Count < e.Capacidade);
+
+        aluguer.DataHoraEntrega = DateTime.Now;
+        aluguer.IdEstDeposito = estDestino?.IdEstacionamento ?? aluguer.IdEstLevantamento;
+
+        if (aluguer.Trotinete != null)
+        {
+            aluguer.Trotinete.IdEstacionamento = aluguer.IdEstDeposito;
+            aluguer.Trotinete.Estado = aluguer.Trotinete.Bateria > 10;
+        }
+
+        await _context.SaveChangesAsync();
+
+        TempData["Sucesso"] = $"Aluguer #{aluguer.IdAlugar} encerrado administrativamente e trotinete #{aluguer.IdTrotinete} recolhida.";
+        return RedirectToAction(nameof(Gerir));
     }
 }
