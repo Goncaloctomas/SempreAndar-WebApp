@@ -9,6 +9,18 @@ public class Cidade
     [Key]
     public int IdCidade { get; set; }
 
+    [Required(ErrorMessage = "A tarifa base é obrigatória.")]
+    [Range(0.01, 100.00, ErrorMessage = "O valor deve estar entre 0,01 € e 100,00 €.")]
+    [Column(TypeName = "decimal(10,2)")]
+    [Display(Name = "Tarifa Base (€)")]
+    public decimal PrecoBase { get; set; } = 1.00m;
+
+    [Required(ErrorMessage = "O preço por minuto é obrigatório.")]
+    [Range(0.01, 50.00, ErrorMessage = "O valor deve estar entre 0,01 € e 50,00 €.")]
+    [Column(TypeName = "decimal(10,2)")]
+    [Display(Name = "Preço por Minuto (€/min)")]
+    public decimal PrecoMinuto { get; set; } = 0.01m;
+
     [Required]
     [StringLength(100)]
     public string Nome { get; set; } = string.Empty;

@@ -176,6 +176,12 @@ namespace Class08.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<decimal>("PrecoBase")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<decimal>("PrecoMinuto")
+                        .HasColumnType("decimal(10,2)");
+
                     b.HasKey("IdCidade");
 
                     b.HasIndex("IdAdmin");

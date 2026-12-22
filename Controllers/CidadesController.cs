@@ -43,13 +43,23 @@ public class CidadesController : Controller
     // POST: Cidades/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(string nomeCidade, int? idPaisExistente, string? novoPais)
+    public async Task<IActionResult> Create(string nomeCidade, int? idPaisExistente, string? novoPais, decimal precoBase = 1.00m, decimal precoMinuto = 0.15m)
     {
         var adminAtual = await _userManager.GetUserAsync(User);
 
         if (string.IsNullOrWhiteSpace(nomeCidade))
         {
             ModelState.AddModelError("nomeCidade", "O nome da cidade é obrigatório.");
+        }
+
+        if (precoBase <= 0)
+        {
+            ModelState.AddModelError("precoBase", "A tarifa base deve ser maior que 0 €.");
+        }
+
+        if (precoMinuto <= 0)
+        {
+            ModelState.AddModelError("precoMinuto", "O preço por minuto deve ser maior que 0 €.");
         }
 
         int idPaisFinal = 0;
@@ -101,7 +111,9 @@ public class CidadesController : Controller
                 Nome = nomeCidade.Trim(),
                 IdPais = idPaisFinal,
                 Estado = true,
-                IdAdmin = adminAtual?.Id
+                IdAdmin = adminAtual?.Id,
+                PrecoBase = precoBase,
+                PrecoMinuto = precoMinuto
             };
 
             _context.Cidades.Add(novaCidade);
@@ -113,6 +125,43 @@ public class CidadesController : Controller
 
         ViewBag.Paises = new SelectList(await _context.Paises.OrderBy(p => p.Nome).ToListAsync(), "IdPais", "Nome", idPaisExistente);
         return View();
+    }
+
+    // GET: Cidades/Edit/5
+    public async Task<IActionResult> Edit(int id)
+    {
+        var cidade = await _context.Cidades
+            .Include(c => c.Pais)
+            .FirstOrDefaultAsync(c => c.IdCidade == id);
+
+        if (cidade == null) return NotFound();
+
+        return View(cidade);
+    }
+
+    // POST: Cidades/Edit/5
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, decimal precoBase, decimal precoMinuto)
+    {
+        var cidade = await _context.Cidades
+            .Include(c => c.Pais)
+            .FirstOrDefaultAsync(c => c.IdCidade == id);
+
+        if (cidade == null) return NotFound();
+
+        if (precoBase <= 0 || precoMinuto <= 0)
+        {
+            TempData["Erro"] = "A tarifa base e o preço por minuto devem ser superiores a 0 €.";
+            return View(cidade);
+        }
+
+        cidade.PrecoBase = precoBase;
+        cidade.PrecoMinuto = precoMinuto;
+        await _context.SaveChangesAsync();
+
+        TempData["Sucesso"] = $"Tarifas da cidade '{cidade.Nome}' atualizadas ({precoBase:F2} € + {precoMinuto:F2} €/min).";
+        return RedirectToAction(nameof(Index));
     }
 
     // POST: Cidades/AlternarEstado/5

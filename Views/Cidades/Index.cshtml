@@ -21,6 +21,8 @@
         <tr>
             <th>Cidade</th>
             <th>País</th>
+            <th>Tarifa Base</th>
+            <th>€/min</th>
             <th>Estado</th>
             <th>Criado por</th>
             <th class="text-end">Ações</th>
@@ -32,6 +34,8 @@
             <tr>
                 <td class="fw-bold">@item.Nome</td>
                 <td>@item.Pais?.Nome</td>
+                <td>@item.PrecoBase.ToString("F2") €</td>
+                <td>@item.PrecoMinuto.ToString("F2") €</td>
                 <td>
                     @if (item.Estado)
                     {
@@ -44,6 +48,7 @@
                 </td>
                 <td>@(item.Admin?.Nome ?? item.Admin?.Email ?? "Sistema")</td>
                 <td class="text-end">
+                    <a asp-action="Edit" asp-route-id="@item.IdCidade" class="btn btn-sm btn-outline-primary me-1">Editar Tarifas</a>
                     <form asp-action="AlternarEstado" asp-route-id="@item.IdCidade" method="post" class="d-inline">
                         <button type="submit" class="btn btn-sm @(item.Estado ? "btn-outline-warning" : "btn-outline-success")">
                             @(item.Estado ? "Desativar" : "Ativar")
