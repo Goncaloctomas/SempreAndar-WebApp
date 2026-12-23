@@ -13,7 +13,16 @@ builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 builder.Services.AddDefaultIdentity<ApplicationUser>(options => options.SignIn.RequireConfirmedAccount = false)
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
-builder.Services.AddControllersWithViews();
+
+builder.Services.AddControllersWithViews(options =>
+{
+    options.Filters.Add(new Microsoft.AspNetCore.Mvc.ResponseCacheAttribute
+    {
+        NoStore = true,
+        Location = Microsoft.AspNetCore.Mvc.ResponseCacheLocation.None
+    });
+});
+
 builder.Services.AddScoped<RoleManager<IdentityRole>>();
 
 builder.Services.Configure<IdentityOptions>(options =>
@@ -30,15 +39,17 @@ builder.Services.Configure<IdentityOptions>(options =>
     options.Lockout.AllowedForNewUsers = true;
 
     options.User.AllowedUserNameCharacters =
-    "abcdefghijklmnopqrstuvxyzABCDEFGHIJKLMNOPKRSTUVXYZ0123456789#_-@.";
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#_-@.";
     options.User.RequireUniqueEmail = true;
 });
+
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
     await SeedRoles.Seed(scope.ServiceProvider);
 }
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
